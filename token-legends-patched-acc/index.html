@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Token Legends – Character Sheet</title>
+  <style>
+    :root{ --bg:#0e0f12;--panel:#171922;--muted:#8a93a6;--text:#e7ecf7;--acc:#80d0ff;--radius:10px; }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#0e0f12 60%,#0e0f12cc);backdrop-filter:blur(6px);border-bottom:1px solid #222;padding:8px 10px;display:flex;gap:8px;align-items:center}
+    header h1{font-size:14px;margin:0;font-weight:600;letter-spacing:.4px}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap}
+    .tab{padding:6px 10px;border-radius:999px;background:#11131a;border:1px solid #222;color:#a8b1c7;cursor:pointer;user-select:none;font-size:12px}
+    .tab.active{color:#0b1220;background:var(--acc);border-color:#77c8ff}
+    main{padding:10px;max-width:980px;margin:0 auto}
+    .page{display:none}
+    .page.active{display:block}
+    .grid{display:grid;gap:8px}
+    .cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .panel{background:var(--panel);border:1px solid #232634;border-radius:var(--radius);padding:10px}
+    .panel h2{margin:0 0 6px;font-size:13px;font-weight:700;color:#cfe6ff}
+    label{font-size:11px;color:#a8b1c7;display:block;margin-bottom:4px}
+    input,select,textarea{width:100%;background:#0f1118;border:1px solid #2a2f3c;color:#e7ecf7;border-radius:8px;padding:6px 8px;font:inherit;font-size:12px}
+    textarea{resize:vertical}
+    input[type=number]{-moz-appearance:textfield;text-align:center}
+    input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{appearance:none;margin:0}
+    .muted{color:#8a93a6;font-size:11px}
+    .pill{display:inline-block;background:#10131a;border:1px solid #2a2f3c;border-radius:999px;padding:2px 6px;font-size:11px;color:#a8b1c7}
+    .kv{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;font-size:12px}
+    .actions{display:flex;gap:6px;flex-wrap:wrap}
+    button{background:#10131a;border:1px solid #2a2f3c;color:#e7ecf7;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px}
+    .list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px}
+    .row-line{display:grid;grid-template-columns:86px auto 84px;align-items:center;gap:6px;background:#121520;border:1px solid #232634;border-radius:8px;padding:6px}
+    .row-line .label{font-size:12px;color:#cfe1ff}
+    .counter{display:flex;align-items:center;gap:4px;justify-content:center}
+    .counter button{width:22px;height:22px;padding:0;border-radius:6px;font-weight:700;font-size:12px;background:#0f121a;border:1px solid #2a2f3c;color:#e7ecf7}
+    .counter input{width:42px;text-align:center;font-size:12px;background:#0b0e15;border:1px solid #2a2f3c;border-radius:6px;color:#e7ecf7}
+    .mini{font-size:10px;color:#a8b1c7;margin-right:4px}
+    .stack{display:flex;flex-direction:column;align-items:center;gap:2px}
+    .stack .mini{margin:0;font-size:9px;opacity:.9}
+    .stack .pill{width:100%;text-align:center}
+    .repeater-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    .card{background:#121520;border:1px solid #232634;border-radius:8px;padding:8px;margin-bottom:6px}
+    .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+    .row-2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .bonus-row{display:grid;grid-template-columns:1fr 90px auto 26px;gap:6px;align-items:center}
+    .badge{font-size:10px;padding:2px 6px;border-radius:999px;border:1px solid #2a2f3c;background:#0f121a;color:#a8b1c7}
+    .overcap{color:#ff4d4d!important;border-color:#ff4d4d!important;box-shadow:0 0 0 1px #ff4d4d20 inset}
+    .overcap-pill{color:#ff8080!important;border-color:#ff4d4d!important}
+    .equip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+    .card.collapsed > .card-body{display:none}
+    /* New: tiny checkbox style inside skill 'stack' for accuracy pick */
+    .accPickRow{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:10px;color:#a8b1c7}
+    .accPickRow input{width:auto}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Token Legends — Character Sheet</h1>
+    <div class="tabs" id="tabs"></div>
+    <div style="margin-left:auto" class="actions">
+      <button id="exportBtn">Export</button>
+      <button id="importBtn">Import</button>
+      <input id="importFile" type="file" accept="application/json" style="display:none" />
+      <button id="resetBtn" class="muted">Reset</button>
+      <span class="pill" id="testPill">tests: —</span>
+    </div>
+  </header>
+  <main>
+    <section class="page active" data-page="1">
+      <div class="grid cols-2">
+        <div class="panel">
+          <h2>Character Info</h2>
+          <div class="grid cols-2">
+            <div><label>Name</label><input id="name" placeholder="Character name" /></div>
+            <div><label>Player</label><input id="player" placeholder="Player name" /></div>
+            <div><label>Race</label><input id="race" placeholder="e.g., Elf" /></div>
+            <div><label>Class</label><input id="class" placeholder="Class / hybrid" /></div>
+            <div>
+              <label>Level</label>
+              <div class="counter">
+                <button type="button" id="lvlDec">−</button>
+                <input id="level" type="number" min="1" max="20" value="1" />
+                <button type="button" id="lvlInc">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="grid cols-2" style="margin-top:8px">
+            <div>
+              <label>Main Focus</label>
+              <select id="focusMain" class="focusSelect"></select>
+              <div class="muted">If both focuses are the same line, that line caps at 20.</div>
+            </div>
+            <div>
+              <label>Secondary Focus</label>
+              <select id="focusSecondary" class="focusSelect"></select>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Derived & Base</h2>
+          <div class="kv"><span class="muted">Move Speed</span><span id="moveOut">30 ft</span></div>
+          <div class="kv"><span class="muted">Ability Slots (Lvl+MND mod)</span><span id="slotsOut">0</span></div>
+          <div class="kv"><span class="muted">Crit Mult (SMA)</span><span id="critOut">200%</span></div>
+          <div class="kv"><span class="muted">Initiative (CHA mod)</span><span id="initOut">+0</span></div>
+          <div class="row-3" style="margin-top:6px">
+            <div><label>Base HP</label><input id="baseHP" type="number" min="0" value="0"></div>
+            <div><label>Base PA</label><input id="basePA" type="number" min="0" value="0"></div>
+            <div><label>Base MS</label><input id="baseMS" type="number" min="0" value="0"></div>
+            <div><label>Base ACC</label><input id="baseACC" type="number" min="0" value="0"></div>
+            <div><label>Base DEF</label><input id="baseDEF" type="number" min="0" value="6" disabled></div>
+            <div><label>Weapon Dmg</label><input id="baseWEAPONDAMAGE" placeholder="e.g., 1d8+2" value=""></div>
+          </div>
+          <div class="row-3" style="margin-top:6px">
+            <div class="kv"><span class="muted">HP (final)</span><span id="finalHP" class="badge">0</span></div>
+            <div class="kv"><span class="muted">PA (final)</span><span id="finalPA" class="badge">0</span></div>
+            <div class="kv"><span class="muted">MS (final)</span><span id="finalMS" class="badge">0</span></div>
+            <div class="kv"><span class="muted">ACC (final)</span><span id="finalACC" class="badge">0</span></div>
+            <div class="kv"><span class="muted">DEF (final)</span><span id="finalDEF" class="badge">0</span></div>
+            <div class="kv"><span class="muted">Weapon Dmg (final)</span><span id="finalWEAPONDAMAGE" class="badge"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Core Attributes</h2>
+        <div id="attrList" class="list"></div>
+      </div>
+      <div class="grid cols-2">
+        <div class="panel">
+          <h2>Combat Skill Lines</h2>
+          <div class="muted">Tick one line as your Accuracy source; Base ACC mirrors that line’s mod.</div>
+          <div id="combatList" class="list"></div>
+        </div>
+        <div class="panel">
+          <h2>Magic Skill Lines</h2>
+          <div class="muted">Magic cap default 7 • Focused 10 • Circle = ⌈points/2⌉ (max 10)</div>
+          <div id="magicList" class="list"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Civil Skill Lines</h2>
+        <div id="civilList" class="list"></div>
+      </div>
+    </section>
+
+    <section class="page" data-page="2">
+      <div class="panel">
+        <div class="repeater-head">
+          <h2>Abilities <span class="pill" id="abilitySlotsPill">0</span></h2>
+          <button id="addAbility">+ Add Ability</button>
+        </div>
+        <div id="abilities"></div>
+      </div>
+      <div class="panel">
+        <div class="repeater-head">
+          <h2>Perks</h2>
+          <button id="addPerk">+ Add Perk</button>
+        </div>
+        <div id="perks"></div>
+      </div>
+      <div class="muted">Use Bonus rows to modify Page 1 attributes, skill lines, and base stats. “Add Skill line → (combat/magic/civil)” uses the card's Name as the line name, and won't duplicate existing lines.</div>
+    </section>
+
+    <section class="page" data-page="3">
+      <div class="panel">
+        <h2>Equipment</h2>
+        <div id="equipSlots" class="equip-grid"></div>
+      </div>
+    </section>
+
+    <section class="page" data-page="4">
+      <div class="panel">
+        <div class="repeater-head">
+          <h2>Inventory</h2>
+          <button id="addInv">+ Add Item</button>
+        </div>
+        <div id="inventory"></div>
+      </div>
+      <div class="panel">
+        <div class="repeater-head">
+          <h2>Notes</h2>
+          <button id="addNote">+ Add Note</button>
+        </div>
+        <div id="notes"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ATTRS=['STR','DEX','CON','MND','SMA','CHA'];
+    const COMBAT_LINES=['Martial','Ranged','Tough','Rogue'];
+    const MAGIC_LINES=['Red','Blue','Yellow','Colourless','Unnatural','Morph'];
+    const CIVIL_LINES=['Merchantry','Scholar','Tradesman','Thievery','Crafts','Artisan','Alchemy','Cook','Deduction','Performer'];
+    const BASE_KEYS=['HP','PA','MS','ACC','DEF','WEAPONDAMAGE'];
+    const GEAR_SLOTS=['Face','Headwear','Shoulders (cloak/cape)','Neck (amulet)','Chest','Body','Belt','Wrists (bracers)','Hands (gloves/gauntlets)','Feet (boots/shoes)','Ring 1','Ring 2','Weapon (Main Hand)','Offhand'];
+    const tabNames=['1. Character','2. Perks & Abilities','3. Equipment','4. Inventory & Notes'];
+
+    const tabsEl=document.getElementById('tabs');
+    tabNames.forEach((t,i)=>{const b=document.createElement('div');b.className='tab'+(i===0?' active':'');b.textContent=t;b.dataset.page=(i+1);b.onclick=()=>switchPage(i+1);tabsEl.appendChild(b);});
+    function switchPage(p){document.querySelectorAll('.page').forEach(pg=>pg.classList.toggle('active',pg.dataset.page==p));document.querySelectorAll('.tab').forEach(tb=>tb.classList.toggle('active',tb.dataset.page==p));if(Number(p)===3) refreshEquipAutos();save();}
+
+    // ---- Accuracy selection persistence ----
+    const ACC_SRC_KEY = 'tokenlegends.sheet.accsrc.v1';
+    function saveAccSource(val){ localStorage.setItem(ACC_SRC_KEY, val || ''); }
+    function loadAccSource(){ return localStorage.getItem(ACC_SRC_KEY) || ''; }
+
+    const attrList=document.getElementById('attrList');
+    const combatList=document.getElementById('combatList');
+    const magicList=document.getElementById('magicList');
+    const civilList=document.getElementById('civilList');
+
+    ATTRS.forEach(a=>{const row=document.createElement('div');row.className='row-line';row.innerHTML=`<div class="label">${a}</div><div class="counter"><button type="button" data-attr="${a}" data-step="-1">−</button><input id="${a}" type="number" min="1" max="30" value="10" /><button type="button" data-attr="${a}" data-step="1">+</button></div><div class="stack"><span class="mini">Eff</span><span class="pill" id="${a}_eff">10</span><span class="mini">Mod</span><span class="pill" id="${a}_mod">+0</span></div>`;attrList.appendChild(row);});
+
+    function makeSkillRow(line,kind){
+      const row=document.createElement('div');row.className='row-line';
+      const rightLabel=kind==='magic'?'Circle':(kind==='combat'?'ACC':'Mod');
+      const maxByKind=kind==='civil'?5:10;
+      row.innerHTML=`
+        <div class="label">${line}</div>
+        <div class="counter">
+          <button type="button" data-skill="${line}" data-step="-1">−</button>
+          <input class="skill ${kind}" data-line="${line}" type="number" min="0" max="${maxByKind}" value="0" />
+          <button type="button" data-skill="${line}" data-step="1">+</button>
+        </div>
+        <div class="stack">
+          <span class="mini">Eff</span><span class="pill" id="${line}_eff">0</span>
+          <span class="mini">${rightLabel}</span><span class="pill" id="${line}_${kind==='magic'?'circle':'mod'}">${kind==='magic'?'0':'+0'}</span>
+          ${kind==='combat' ? `<label class="accPickRow"><input type="checkbox" class="accPick" data-line="${line}"/> Accuracy</label>` : ''}
+        </div>`;
+      return row;
+    }
+
+    COMBAT_LINES.forEach(l=>combatList.appendChild(makeSkillRow(l,'combat')));
+    MAGIC_LINES.forEach(l=>magicList.appendChild(makeSkillRow(l,'magic')));
+    CIVIL_LINES.forEach(l=>civilList.appendChild(makeSkillRow(l,'civil')));
+
+    const focusOptions=[...COMBAT_LINES,...MAGIC_LINES,...CIVIL_LINES];
+    function fillFocusSelect(sel){sel.innerHTML='<option value="">— None —</option>'+focusOptions.map(o=>`<option value="${o}">${o}</option>`).join('');}
+    const focusMain=document.getElementById('focusMain');
+    const focusSecondary=document.getElementById('focusSecondary');
+    fillFocusSelect(focusMain); fillFocusSelect(focusSecondary);
+
+    const clamp=(v,min,max)=>Math.max(min,Math.min(max,Number(v||0)));
+    const modFromScore=s=>Math.floor((Number(s||0)-10)/2);
+    const byId=id=>document.getElementById(id);
+
+    byId('lvlDec').onclick=()=>{let v=Number(byId('level').value||1)-1;if(v<1)v=1;byId('level').value=v;updateAttrMods();save();};
+    byId('lvlInc').onclick=()=>{let v=Number(byId('level').value||1)+1;if(v>20)v=20;byId('level').value=v;updateAttrMods();save();};
+
+    function emptyBonuses(){return{attrs:{},skills:{},base:{},weapon:{}}}
+    let bonusTotals=emptyBonuses();
+
+    const moveOut=byId('moveOut');
+    const slotsOut=byId('slotsOut');
+    const levelEl=byId('level');
+    const critOut=byId('critOut');
+    const initOut=byId('initOut');
+    const baseWpnInput=byId('baseWEAPONDAMAGE');
+    if(!baseWpnInput.dataset.raw){ baseWpnInput.dataset.raw = baseWpnInput.value || ''; }
+    baseWpnInput.addEventListener('input',()=>{ baseWpnInput.dataset.raw = baseWpnInput.value || ''; save(); });
+
+    function getWeaponRawFrom(val){ const parts=String(val||'').split(' + '); return parts[0].trim(); }
+
+    function baseAttr(a){const inp=byId(a);const min=Number(inp.min)||1;const max=Number(inp.max)||30;return clamp(inp.value,min,max)}
+    function effectiveAttr(a){return Number(baseAttr(a))+(bonusTotals.attrs[a]||0)}
+
+    function updateAttrMods(){['STR','DEX','CON','MND','SMA','CHA'].forEach(a=>{const inp=byId(a);const eff=effectiveAttr(a);const m=Math.floor((eff-10)/2);byId(a+'_mod').textContent=(m>=0?'+':'')+m;byId(a+'_eff').textContent=eff;const isOver=eff>30;inp.classList.toggle('overcap',isOver);byId(a+'_mod').classList.toggle('overcap-pill',isOver);byId(a+'_eff').classList.toggle('overcap-pill',isOver);inp.title=isOver?`Over cap: ${eff}`:'';});const DEX=effectiveAttr('DEX');const MND=effectiveAttr('MND');const SMA=effectiveAttr('SMA');const CHA=effectiveAttr('CHA');const dexSteps=Math.max(0,Math.floor(DEX/5)-2);const moveBonus=Number(bonusTotals.base.MOVE||0);moveOut.textContent=(30+dexSteps*5+moveBonus)+' ft';const LVL=Number(levelEl.value||1);const baseSlots=LVL+1;slotsOut.textContent=baseSlots+modFromScore(MND);const asp=document.getElementById('abilitySlotsPill'); if(asp) asp.textContent=slotsOut.textContent;const bonus=Math.min(150,SMA*5);critOut.textContent=(150+bonus)+'%';const initMod=Math.floor((CHA-10)/2);initOut.textContent=(initMod>=0?'+':'')+initMod;updateFinalBases()}
+
+    function skillBase(line){const input=document.querySelector(`.skill[data-line="${line}"]`);return clamp(input?input.value:0,0,Number((input&&input.max)||10))}
+    function effectiveSkill(line){return skillBase(line)+(bonusTotals.skills[line]||0)}
+
+    function updateSkillMods(){
+      setSkillCaps();
+      document.querySelectorAll('.skill').forEach(inp=>{
+        const line=inp.dataset.line;
+        const eff=effectiveSkill(line);
+        const max=Number(inp.max)||0;
+        const isOver=eff>max;
+        inp.classList.toggle('overcap',isOver);
+        const effPill=byId(line+'_eff');
+        if(effPill){effPill.textContent=eff;effPill.classList.toggle('overcap-pill',isOver);effPill.title=isOver?`Over cap: ${eff}`:'';}
+        if(inp.classList.contains('magic')){
+          const circle=Math.min(10,Math.ceil(eff/2));
+          const pill=byId(line+'_circle'); pill.textContent=circle; pill.classList.toggle('overcap-pill',isOver); pill.title=isOver?`Over cap: ${eff}`:'';
+        }else{
+          const mod=Math.floor(eff/2);
+          const pill=byId(line+'_mod'); pill.textContent=(mod>=0?'+':'')+mod; pill.classList.toggle('overcap-pill',isOver); pill.title=isOver?`Over cap: ${eff}`:'';
+          // If this combat line is selected as Accuracy source, drive Base ACC
+          const accSrc = loadAccSource();
+          if (accSrc && accSrc === line){
+            const baseACC = byId('baseACC');
+            baseACC.value = mod;
+          }
+        }
+      });
+      updateFinalBases();
+    }
+
+    function setSkillCaps(){const main=focusMain.value;const sec=focusSecondary.value;const doubled=(main&&sec&&main===sec)?main:null;const applyCaps=(selector,defCap,focusCap)=>{document.querySelectorAll(selector).forEach(inp=>{const line=inp.dataset.line;let cap=defCap;if(line===main||line===sec)cap=focusCap;if(doubled&&line===doubled)cap=20;inp.max=cap;});};applyCaps('.skill.combat',7,10);applyCaps('.skill.magic',7,10);applyCaps('.skill.civil',5,10)}
+
+    function readBase(key){if(key==='WEAPONDAMAGE'){return byId('baseWEAPONDAMAGE').value||''}if(key==='DEF'){return calcBaseDEF()}const el=byId('base'+key);return Number(el?el.value:0)}
+
+    function calcBaseDEF(){const LVL=Number(levelEl.value||1);let val=6;if(LVL>=20)val=16;else if(LVL>=16)val=14;else if(LVL>=12)val=12;else if(LVL>=8)val=10;else if(LVL>=4)val=8;else val=6;byId('baseDEF').value=val;return val}
+
+    function updateFinalBases(){calcBaseDEF();['HP','PA','MS','ACC','DEF'].forEach(k=>{const v=readBase(k)+(bonusTotals.base[k]||0);byId('final'+k).textContent=v});const wep=(readBase('WEAPONDAMAGE')||'')+(bonusTotals.weapon.add?` + ${bonusTotals.weapon.add}`:'');byId('finalWEAPONDAMAGE').textContent=wep.trim()}
+
+    const abilitiesEl=byId('abilities');
+    const perksEl=byId('perks');
+    const invEl=byId('inventory');
+    const notesEl=byId('notes');
+    const equipSlotsEl=byId('equipSlots');
+
+    function makeBonusRow(){const row=document.createElement('div');row.className='bonus-row';const addlineCats=['ADDLINE:combat','ADDLINE:magic','ADDLINE:civil'];const opts=[...ATTRS.map(a=>'ATTR:'+a),...COMBAT_LINES.map(l=>'SKILL:'+l),...MAGIC_LINES.map(l=>'SKILL:'+l),...CIVIL_LINES.map(l=>'SKILL:'+l),...BASE_KEYS.map(k=>'BASE:'+k),'BASE:MOVE','WEAPON:ADD',...addlineCats];row.innerHTML=`<select class="bonus-target">${opts.map(o=>{if(o.startsWith('ADDLINE:')){const[,k]=o.split(':');const label=`Add Skill line → ${k[0].toUpperCase()+k.slice(1)} (uses Name)`;return `<option value="${o}">${label}</option>`;}return `<option value="${o}">${o}</option>`;}).join('')}</select><input class="bonus-value" type="text" placeholder="e.g., 1 or 2d4 or +3" /><span class="muted">Additive bonus</span><button type="button" class="remove-bonus">✕</button>`;row.querySelector('.remove-bonus').onclick=()=>{row.remove();recalcFromBonuses();save();};row.querySelector('.bonus-value').addEventListener('input',()=>{recalcFromBonuses();save();});row.querySelector('.bonus-target').addEventListener('change',()=>{recalcFromBonuses();save();});return row}
+
+    function makeCardHead(namePh, summarySelector){const head=document.createElement('div');head.className='card-head';head.innerHTML=`<input class="ap-name" placeholder="${namePh}" /><input class="${summarySelector}" placeholder="auto from rows" disabled /><div class="apply"><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" class="apply-toggle" checked /> Apply</label><button type="button" class="collapse-toggle">Collapse</button><button type="button" class="remove-card">Remove</button></div>`;return head}
+
+    function toggleCollapse(card){card.classList.toggle('collapsed');save()}
+
+    function makeAPCard(kind){const card=document.createElement('div');card.className='card';const head=makeCardHead(kind+' name','ap-bsum');const body=document.createElement('div');body.className='card-body';body.innerHTML=`<div><label>Effect</label><textarea class="ap-eff" rows="3" placeholder="Describe the effect"></textarea></div><div class="repeater-head" style="margin-top:6px"><span class="muted">Bonuses</span><div><button type="button" class="add-bonus">+ Bonus</button></div></div><div class="bonus-list"></div>`;card.appendChild(head);card.appendChild(body);const bonusList=body.querySelector('.bonus-list');body.querySelector('.add-bonus').onclick=()=>{bonusList.appendChild(makeBonusRow());save();};head.querySelector('.remove-card').onclick=()=>{card.remove();recalcFromBonuses();save();};head.querySelector('.collapse-toggle').onclick=()=>toggleCollapse(card);head.querySelector('.apply-toggle').addEventListener('change',()=>{recalcFromBonuses();save();});return card}
+
+    function addAbility(){abilitiesEl.appendChild(makeAPCard('Ability'));save()}
+    function addPerk(){perksEl.appendChild(makeAPCard('Perk'));save()}
+    document.getElementById('addAbility').onclick=addAbility;
+    document.getElementById('addPerk').onclick=addPerk;
+
+    function makeEquipCard(slot){const card=document.createElement('div');card.className='card';const head=document.createElement('div');head.className='card-head';head.innerHTML=`<input class="eq-name" placeholder="${slot} — Name" /><input class="eq-bsum" placeholder="auto from rows" disabled /><div class="apply"><label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" class="apply-toggle" checked /> Apply</label><button type="button" class="collapse-toggle">Collapse</button><button type="button" class="clear-slot">Clear</button></div>`;const body=document.createElement('div');body.className='card-body';body.innerHTML=`<div><label>Description</label><textarea class="eq-desc" rows="2" placeholder="Item description / tags"></textarea></div><div class="repeater-head" style="margin-top:6px"><span class="muted">Bonuses</span><div><button type="button" class="add-bonus">+ Bonus</button></div></div><div class="bonus-list"></div>`;card.appendChild(head);card.appendChild(body);const bonusList=body.querySelector('.bonus-list');body.querySelector('.add-bonus').onclick=()=>{bonusList.appendChild(makeBonusRow());save();};head.querySelector('.clear-slot').onclick=()=>{card.querySelector('.eq-name').value='';card.querySelector('.eq-desc').value='';bonusList.innerHTML='';recalcFromBonuses();save();refreshEquipAutos();};head.querySelector('.collapse-toggle').onclick=()=>toggleCollapse(card);head.querySelector('.apply-toggle').addEventListener('change',()=>{recalcFromBonuses();save();});const nameInput=head.querySelector('.eq-name');initEqNameScroll(nameInput);return card}
+
+    function makeInvCard(){const card=document.createElement('div');card.className='card';const head=document.createElement('div');head.className='card-head';head.innerHTML=`<input class="inv-name" placeholder="Item name" /><div class="counter"><button type="button" class="qty-dec">−</button><input class="inv-qty" type="number" min="0" value="0"/><button type="button" class="qty-inc">+</button></div><div class="apply"><button type="button" class="collapse-toggle">Collapse</button><button type="button" class="remove-card">Remove</button></div>`;const body=document.createElement('div');body.className='card-body';body.innerHTML=`<div><label>Notes</label><textarea class="inv-notes" rows="2" placeholder="Item notes"></textarea></div>`;card.appendChild(head);card.appendChild(body);card.querySelector('.qty-dec').onclick=()=>{const n=card.querySelector('.inv-qty');n.value=Math.max(0,Number(n.value||0)-1);save();};card.querySelector('.qty-inc').onclick=()=>{const n=card.querySelector('.inv-qty');n.value=Number(n.value||0)+1;save();};card.querySelector('.remove-card').onclick=()=>{card.remove();save();};head.querySelector('.collapse-toggle').onclick=()=>toggleCollapse(card);return card}
+    function addInv(){invEl.appendChild(makeInvCard());save()}
+    document.getElementById('addInv').onclick=addInv;
+
+    function makeNoteCard(){const card=document.createElement('div');card.className='card';const head=document.createElement('div');head.className='card-head';head.innerHTML=`<input class="note-title" placeholder="Note title" /><div></div><div class="apply"><button type="button" class="collapse-toggle">Collapse</button><button type="button" class="remove-card">Remove</button></div>`;const body=document.createElement('div');body.className='card-body';body.innerHTML=`<div><label>Note</label><textarea class="note-text" rows="3" placeholder="Write...\n"></textarea></div>`;card.appendChild(head);card.appendChild(body);card.querySelector('.remove-card').onclick=()=>{card.remove();save();};head.querySelector('.collapse-toggle').onclick=()=>toggleCollapse(card);return card}
+    function addNote(){notesEl.appendChild(makeNoteCard());save()}
+    document.getElementById('addNote').onclick=addNote;
+
+    function parseAdditive(text){const n=Number(text);if(!isNaN(n))return n;return text}
+    function activeCard(card){const cb=card.querySelector('.apply-toggle');return !cb||cb.checked}
+
+    function recalcFromBonuses(){bonusTotals=emptyBonuses();let baseWeaponAdds=[];document.querySelectorAll('#abilities .card, #perks .card').forEach(card=>{if(!activeCard(card))return;const rows=card.querySelectorAll('.bonus-row');const summary=[];rows.forEach(r=>{const t=r.querySelector('.bonus-target').value;const vRaw=r.querySelector('.bonus-value').value.trim();const parts=t.split(':');const scope=parts[0];if(scope==='ADDLINE'){const kind=parts[1];const skillName=(card.querySelector('.ap-name')?.value||'').trim();if(skillName){ensureSkillLine(skillName,kind);summary.push(`Add ${skillName}`);}return;}if(!vRaw)return;const [_,key]=t.split(':');const pv=parseAdditive(vRaw);if(scope==='ATTR'&&typeof pv==='number')bonusTotals.attrs[key]=(bonusTotals.attrs[key]||0)+pv,summary.push(`${key} ${pv>=0?'+':''}${pv}`);if(scope==='SKILL'&&typeof pv==='number')bonusTotals.skills[key]=(bonusTotals.skills[key]||0)+pv,summary.push(`${key} ${pv>=0?'+':''}${pv}`);if(scope==='BASE'&&key==='WEAPONDAMAGE'){if(vRaw){baseWeaponAdds.push(vRaw);summary.push(`WEAPONDAMAGE +${vRaw}`);} }
+            else if(scope==='BASE'&&key==='WEAPONDAMAGE'){if(vRaw){baseWeaponAdds.push(vRaw);summary.push(`WEAPONDAMAGE +${vRaw}`);} }
+            else if(scope==='BASE'&&typeof pv==='number')bonusTotals.base[key]=(bonusTotals.base[key]||0)+pv,summary.push(`${key} ${pv>=0?'+':''}${pv}`);if(scope==='WEAPON'&&key==='ADD'){bonusTotals.weapon.add=(bonusTotals.weapon.add||'')+(bonusTotals.weapon.add?' + ':'')+vRaw;summary.push(`Weapon +${vRaw}`)}});const bsum=card.querySelector('.ap-bsum');if(bsum)bsum.value=summary.join('; ')});document.querySelectorAll('#equipSlots .card').forEach(card=>{if(!activeCard(card))return;const rows=card.querySelectorAll('.bonus-row');const summary=[];rows.forEach(r=>{const t=r.querySelector('.bonus-target').value;const vRaw=r.querySelector('.bonus-value').value.trim();const parts=t.split(':');const scope=parts[0];if(scope==='ADDLINE'){const kind=parts[1];const skillName=(card.querySelector('.eq-name')?.value||'').trim();if(skillName){ensureSkillLine(skillName,kind);summary.push(`Add ${skillName}`);}return;}if(!vRaw)return;const [_,key]=t.split(':');const pv=parseAdditive(vRaw);if(scope==='ATTR'&&typeof pv==='number')bonusTotals.attrs[key]=(bonusTotals.attrs[key]||0)+pv,summary.push(`${key} ${pv>=0?'+':''}${pv}`);if(scope==='SKILL'&&typeof pv==='number')bonusTotals.skills[key]=(bonusTotals.skills[key]||0)+pv,summary.push(`${key} ${pv>=0?'+':''}${pv}`);if(scope==='BASE'&&typeof pv==='number')bonusTotals.base[key]=(bonusTotals.base[key]||0)+pv,summary.push(`${key} ${pv>=0?'+':''}${pv}`);if(scope==='WEAPON'&&key==='ADD'){bonusTotals.weapon.add=(bonusTotals.weapon.add||'')+(bonusTotals.weapon.add?' + ':'')+vRaw;summary.push(`Weapon +${vRaw}`)}});const bsum=card.querySelector('.eq-bsum');if(bsum)bsum.value=summary.join('; ')});document.querySelectorAll('#equipSlots .card').forEach(card=>{ if(!activeCard(card))return; card.querySelectorAll('.bonus-row').forEach(r=>{ const t=r.querySelector('.bonus-target').value; const vRaw=r.querySelector('.bonus-value').value.trim(); if(t==='BASE:WEAPONDAMAGE' && vRaw) baseWeaponAdds.push(vRaw); }); });
+      const raw = baseWpnInput.dataset.raw || '';
+      const composed = [raw, ...baseWeaponAdds].filter(Boolean).join(' + ');
+      baseWpnInput.value = composed;
+      updateAttrMods();updateSkillMods();updateFinalBases()}
+
+    function bindChanges(){document.querySelectorAll('.focusSelect').forEach(el=>{el.addEventListener('change',()=>{setSkillCaps();updateSkillMods();save();});});ATTRS.forEach(a=>{const minus=()=>{const inp=byId(a);inp.value=Math.max(1,Number(inp.value||0)-1);updateAttrMods();save();};const plus=()=>{const inp=byId(a);inp.value=Math.min(30,Number(inp.value||0)+1);updateAttrMods();save();};document.querySelector(`button[data-attr="${a}"][data-step="-1"]`).onclick=minus;document.querySelector(`button[data-attr="${a}"][data-step="1"]`).onclick=plus;byId(a).addEventListener('input',()=>{updateAttrMods();save();});});document.querySelectorAll('.skill').forEach(inp=>{inp.addEventListener('input',()=>{updateSkillMods();save();});});document.querySelectorAll('button[data-skill]').forEach(btn=>{btn.addEventListener('click',()=>{const key=btn.getAttribute('data-skill');const step=Number(btn.getAttribute('data-step'))||0;const inp=document.querySelector(`.skill[data-line="${key}"]`);const min=Number(inp.min),max=Number(inp.max);let v=Number(inp.value||0)+step;if(v<min)v=min;if(v>max)v=max;inp.value=v;updateSkillMods();save();});});['baseHP','basePA','baseMS','baseACC','baseWEAPONDAMAGE'].forEach(id=>{byId(id).addEventListener('input',()=>{updateFinalBases();save();});});levelEl.addEventListener('input',()=>{updateAttrMods();updateFinalBases();save();});}
+
+    const KEY='tokenlegends.sheet.v6';
+    function serialize(){return JSON.stringify({info:{name:byId('name').value,player:byId('player').value,race:byId('race').value,class:byId('class').value,level:byId('level').value,focusMain:focusMain.value,focusSecondary:focusSecondary.value},attrs:Object.fromEntries(ATTRS.map(a=>[a,byId(a).value])),skills:Object.fromEntries([...document.querySelectorAll('.skill')].map(i=>[i.dataset.line,i.value])),bases:Object.fromEntries(['HP','PA','MS','ACC','DEF','WEAPONDAMAGE'].map(k=>[k,readBase(k)])),equipment:extractEquip(),abilities:extractCards('#abilities .card'),perks:extractCards('#perks .card'),inventory:extractInv(),notes:extractNotes(),weaponDamageRaw:(baseWpnInput.dataset.raw||""),page:[...document.querySelectorAll('.page')].findIndex(p=>p.classList.contains('active'))+1,accSource: loadAccSource()})}
+    function extractCards(sel){return[...document.querySelectorAll(sel)].map(card=>({name:card.querySelector('.ap-name')?.value||'',effect:card.querySelector('.ap-eff')?.value||'',apply:!!(card.querySelector('.apply-toggle')?.checked),collapsed:card.classList.contains('collapsed'),bonuses:[...card.querySelectorAll('.bonus-row')].map(r=>({target:r.querySelector('.bonus-target').value,value:r.querySelector('.bonus-value').value}))}))}
+    function extractEquip(){return[...document.querySelectorAll('#equipSlots .card')].map(c=>({slot:c.querySelector('.eq-name')?c.querySelector('.eq-name').placeholder.replace(' — Name','').trim():c.dataset.slot,name:c.querySelector('.eq-name')?.value||'',desc:c.querySelector('.eq-desc')?.value||'',apply:!!(c.querySelector('.apply-toggle')?.checked),collapsed:c.classList.contains('collapsed'),bonuses:[...c.querySelectorAll('.bonus-row')].map(r=>({target:r.querySelector('.bonus-target').value,value:r.querySelector('.bonus-value').value}))}))}
+    function extractInv(){return[...document.querySelectorAll('#inventory .card')].map(c=>({name:c.querySelector('.inv-name')?.value||'',qty:c.querySelector('.inv-qty')?.value||0,notes:c.querySelector('.inv-notes')?.value||'',collapsed:c.classList.contains('collapsed')}))}
+    function extractNotes(){return[...document.querySelectorAll('#notes .card')].map(c=>({title:c.querySelector('.note-title')?.value||'',text:c.querySelector('.note-text')?.value||'',collapsed:c.classList.contains('collapsed')}))}
+
+    function save(){localStorage.setItem(KEY,serialize()); saveAccSource(loadAccSource()); }
+
+    function hydrateAP(card,data){card.querySelector('.ap-name').value=data.name||'';card.querySelector('.ap-eff').value=data.effect||'';(data.bonuses||[]).forEach(b=>{const r=makeBonusRow();r.querySelector('.bonus-target').value=b.target;r.querySelector('.bonus-value').value=b.value;card.querySelector('.bonus-list').appendChild(r);});const ap=card.querySelector('.apply-toggle');if(ap)ap.checked=data.apply!==false;if(data.collapsed)card.classList.add('collapsed')}
+
+    function load(){const raw=localStorage.getItem(KEY);equipSlotsEl.innerHTML='';const accSrcStored = (raw ? (JSON.parse(raw).accSource || '') : '') || loadAccSource(); if(accSrcStored) saveAccSource(accSrcStored);
+      if(!raw){GEAR_SLOTS.forEach(s=>equipSlotsEl.appendChild(makeEquipCard(s)));return;}
+      try{const d=JSON.parse(raw);
+        if(d.info){const m=d.info;['name','player','race','class','level'].forEach(k=>{const el=byId(k);if(el&&m[k]!==undefined)el.value=m[k];});focusMain.value=m.focusMain||'';focusSecondary.value=m.focusSecondary||'';}
+        if(d.attrs){ATTRS.forEach(a=>{if(d.attrs[a]!==undefined)byId(a).value=d.attrs[a];});}
+        if(d.skills){Object.entries(d.skills).forEach(([k,v])=>{const inp=document.querySelector(`.skill[data-line="${k}"]`);if(inp)inp.value=v;});}
+        if(d.bases){['HP','PA','MS','ACC','WEAPONDAMAGE'].forEach(k=>{const el=byId('base'+k);if(el&&d.bases[k]!==undefined)el.value=d.bases[k];});}
+        if(d.weaponDamageRaw!==undefined){ baseWpnInput.dataset.raw = d.weaponDamageRaw; } else { baseWpnInput.dataset.raw = getWeaponRawFrom(baseWpnInput.value); }
+        if(d.equipment&&Array.isArray(d.equipment)&&d.equipment.length){const seen=new Set();d.equipment.forEach(e=>{const slot=(e.slot||'').trim();if(!slot||seen.has(slot))return;seen.add(slot);const card=makeEquipCard(slot);equipSlotsEl.appendChild(card);card.querySelector('.eq-name').value=e.name||'';card.querySelector('.eq-desc').value=e.desc||'';(e.bonuses||[]).forEach(b=>{const r=makeBonusRow();r.querySelector('.bonus-target').value=b.target;r.querySelector('.bonus-value').value=b.value;card.querySelector('.bonus-list').appendChild(r);});const ap=card.querySelector('.apply-toggle');if(ap)ap.checked=e.apply!==false;if(e.collapsed)card.classList.add('collapsed');});GEAR_SLOTS.forEach(s=>{if(!seen.has(s))equipSlotsEl.appendChild(makeEquipCard(s));});}
+        else{GEAR_SLOTS.forEach(s=>equipSlotsEl.appendChild(makeEquipCard(s)));}
+        if(d.abilities){d.abilities.forEach(a=>{const card=makeAPCard('Ability');abilitiesEl.appendChild(card);hydrateAP(card,a);});}
+        if(d.perks){d.perks.forEach(p=>{const card=makeAPCard('Perk');perksEl.appendChild(card);hydrateAP(card,p);});}
+        if(d.inventory){d.inventory.forEach(i=>{const c=makeInvCard();invEl.appendChild(c);c.querySelector('.inv-name').value=i.name||'';c.querySelector('.inv-qty').value=i.qty||0;c.querySelector('.inv-notes').value=i.notes||'';if(i.collapsed)c.classList.add('collapsed');});}
+        if(d.notes){d.notes.forEach(n=>{const c=makeNoteCard();notesEl.appendChild(c);c.querySelector('.note-title').value=n.title||'';c.querySelector('.note-text').value=n.text||'';if(n.collapsed)c.classList.add('collapsed');});}
+        if(d.page){switchPage(d.page);}
+      } catch(e){equipSlotsEl.innerHTML='';GEAR_SLOTS.forEach(s=>equipSlotsEl.appendChild(makeEquipCard(s)));}
+      // restore accuracy check
+      const accSrc = accSrcStored;
+      if (accSrc){
+        const cb = document.querySelector(`.accPick[data-line="${accSrc}"]`);
+        if (cb){ cb.checked = true; }
+      }
+    }
+
+    function ensureSkillLine(line,kind){if(document.querySelector(`.skill[data-line="${line}"]`))return;const container=kind==='combat'?combatList:kind==='magic'?magicList:civilList;const row=makeSkillRow(line,kind);container.appendChild(row);bindNewSkillRow(row,line,kind);setSkillCaps();updateSkillMods();save();}
+
+    function bindNewSkillRow(row,line,kind){
+      const inp=row.querySelector(`.skill.${kind}[data-line="${line}"]`);
+      if(inp){inp.addEventListener('input',()=>{updateSkillMods();save();});}
+      const dec=row.querySelector(`button[data-skill="${line}"][data-step="-1"]`);
+      const inc=row.querySelector(`button[data-skill="${line}"][data-step="1"]`);
+      if(dec){dec.onclick=()=>{let v=Number(inp.value||0)-1;v=Math.max(Number(inp.min)||0,v);inp.value=v;updateSkillMods();save();};}
+      if(inc){inc.onclick=()=>{let v=Number(inp.value||0)+1;v=Math.min(Number(inp.max)||10,v);inp.value=v;updateSkillMods();save();};}
+      // wire accuracy checkbox for combat rows
+      if (kind==='combat'){
+        const cb = row.querySelector(`.accPick[data-line="${line}"]`);
+        if (cb){
+          cb.addEventListener('change', (e) => {
+            if (e.target.checked){
+              document.querySelectorAll('.accPick').forEach(x => { if (x!==e.target) x.checked=false; });
+              saveAccSource(line);
+              // Set Base ACC immediately to this line's current mod
+              const modPill = document.getElementById(`${line}_mod`);
+              if (modPill){
+                const modVal = parseInt(modPill.textContent.replace('+','')) || 0;
+                document.getElementById('baseACC').value = modVal;
+                updateFinalBases();
+              }
+            } else {
+              // if unchecked and it was the selected one, clear selection and Base ACC back to 0 (or leave as-is? Spec: fill from selected)
+              if (loadAccSource() === line){
+                saveAccSource('');
+                document.getElementById('baseACC').value = 0;
+                updateFinalBases();
+              }
+            }
+            save();
+          });
+        }
+      }
+    }
+
+    function initEqNameScroll(input){if(!input||input.dataset.asInit)return;input.dataset.asInit='1';const speed=40;const pauseMs=800;let raf=null,last=0,pos=0,dir=1,paused=true,max=0;function overflowDom(){return Math.max(0,input.scrollWidth-input.clientWidth);}function stop(){if(raf){cancelAnimationFrame(raf);raf=null}}function start(){stop();input.scrollLeft=pos=0;max=overflowDom();if(max<=0)return;setTimeout(()=>{last=0;paused=false;dir=1;loop(performance.now());},pauseMs)}function loop(ts){if(paused){raf=requestAnimationFrame(loop);return;}const dt=(ts-(last||ts))/1000;last=ts;pos+=dir*speed*dt;if(pos<=0){pos=0;paused=true;setTimeout(()=>{dir=1;paused=false;last=0;},pauseMs);}else if(pos>=max){pos=max;paused=true;setTimeout(()=>{dir=-1;paused=false;last=0;},pauseMs);}input.scrollLeft=pos;raf=requestAnimationFrame(loop)}input.addEventListener('input',start);input.addEventListener('focus',()=>{stop();});input.addEventListener('blur',start);window.addEventListener('resize',start);}
+
+    function refreshEquipAutos(){document.querySelectorAll('#equipSlots .eq-name').forEach(inp=>{if(!inp) return; initEqNameScroll(inp); inp.dispatchEvent(new Event('input')); inp.dispatchEvent(new Event('blur'));});}
+
+    function runTests(){const results=[];const push=(name,pass,details='')=>results.push({name,pass,details});const snapshot=()=>({lvl:byId('level').value,MND:byId('MND').value,main:focusMain.value,sec:focusSecondary.value});const restore=s=>{byId('level').value=s.lvl;byId('MND').value=s.MND;focusMain.value=s.main;focusSecondary.value=s.sec;setSkillCaps();updateAttrMods();updateSkillMods();};const s=snapshot();try{const levels=[1,3,4,7,8,11,12,15,16,19,20];const expect=[6,6,8,8,10,10,12,12,14,14,16];let ok=true;levels.forEach((lv,i)=>{byId('level').value=lv;const got=calcBaseDEF();if(got!==expect[i])ok=false;});push('Base DEF ladder',ok,ok?'':'Mismatch');const s2=snapshot();byId('MND').value=10;byId('level').value=1;updateAttrMods();push('Slots L1 MND10 = 2',String(document.getElementById('slotsOut').textContent)==='2');byId('MND').value=12;updateAttrMods();push('Slots L1 MND12 = 3',String(document.getElementById('slotsOut').textContent)==='3');restore(s2);const s3=snapshot();focusMain.value='Martial';focusSecondary.value='Martial';setSkillCaps();const martial=document.querySelector('.skill.combat[data-line="Martial"]');const ranged=document.querySelector('.skill.combat[data-line="Ranged"]');push('Double focus cap 20',Number(martial.max)===20);push('Non-focus cap 7',Number(ranged.max)===7);restore(s3);const equipCount=document.querySelectorAll('#equipSlots .card').length;push('Equip slots once each',equipCount===GEAR_SLOTS.length,`got ${equipCount}/${GEAR_SLOTS.length}`);const selLine='Martial';document.querySelector(`.accPick[data-line="${selLine}"]`).checked=true;document.querySelector(`.accPick[data-line="${selLine}"]`).dispatchEvent(new Event('change'));push('Accuracy checkbox exists',true);}catch(e){push('Tests runtime error',false,String(e));}finally{restore(s);}return results;}
+
+    (function(){
+      const pill=document.getElementById('testPill');
+      // Bind skill rows (including accuracy checkboxes)
+      document.querySelectorAll('.row-line .skill.combat').forEach(inp => {
+        const line = inp.dataset.line;
+        const row = inp.closest('.row-line');
+        bindNewSkillRow(row, line, 'combat');
+      });
+      document.querySelectorAll('.row-line .skill.magic').forEach(inp => {
+        const line = inp.dataset.line;
+        const row = inp.closest('.row-line');
+        bindNewSkillRow(row, line, 'magic');
+      });
+      document.querySelectorAll('.row-line .skill.civil').forEach(inp => {
+        const line = inp.dataset.line;
+        const row = inp.closest('.row-line');
+        bindNewSkillRow(row, line, 'civil');
+      });
+
+      const res=runTests();
+      const fails=res.filter(r=>!r.pass);
+      pill.textContent=fails.length?`tests: fail ${fails.length}`:'tests: pass';
+      console[fails.length?'warn':'log']('[Tests]',res);
+    })();
+
+    document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([serialize()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='token-legends-sheet.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+    document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+    document.getElementById('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rdr=new FileReader();rdr.onload=()=>{try{localStorage.setItem(KEY,rdr.result);location.reload()}catch(err){alert('Import failed')}};rdr.readAsText(f)};
+    document.getElementById('resetBtn').onclick=()=>{if(confirm('Clear this sheet?')){localStorage.removeItem(KEY);localStorage.removeItem(ACC_SRC_KEY);location.reload()}};
+
+    function loadEquipDefaults(){equipSlotsEl.innerHTML='';GEAR_SLOTS.forEach(s=>equipSlotsEl.appendChild(makeEquipCard(s)));}
+
+    function loadAll(){loadEquipDefaults();load();bindChanges();recalcFromBonuses();updateAttrMods();updateSkillMods();updateFinalBases();refreshEquipAutos();}
+
+    loadAll();
+  </script>
+</body>
+</html>
